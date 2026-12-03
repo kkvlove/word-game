@@ -42,9 +42,12 @@ var FALL_STEP_MS = 200;
 var FALL_MIN_MS = 900;
 
 var WORD_SET = null;
+var WORD_LIST = null;
+var HINTS_PER_GAME = 3; // hints per game: the Hint button spots a word already on the board
 
 function setWordList(list) {
   WORD_SET = new Set(list);
+  WORD_LIST = list.slice();
   return WORD_SET.size;
 }
 
@@ -88,6 +91,7 @@ function createGame(rng) {
     wordsFound: [],
     streak: 0,
     bestStreak: 0,
+    hintsLeft: HINTS_PER_GAME,
     level: 1,
     spawns: 0,
     over: false,
@@ -225,6 +229,54 @@ function submitWord(state) {
   return { ok: true, word: word, points: points, score: state.score, streak: state.streak, level: state.level };
 }
 
+// Find one word the board can spell right now, preferring the longest one.
+// Scans the word list in order and keeps the first longest word whose
+// letters all appear on the board, then claims one tile per letter. Returns
+// { word, tiles } or null when the board holds no word at all. The search is
+// deterministic: same board, same hint, every time.
+function findHint(state) {
+  if (!WORD_LIST) return null;
+  var counts = {};
+  var tilesByLetter = {};
+  for (var i = 0; i < state.grid.length; i++) {
+    var t = state.grid[i];
+    if (!t) continue;
+    counts[t.letter] = (counts[t.letter] || 0) + 1;
+    if (!tilesByLetter[t.letter]) tilesByLetter[t.letter] = [];
+    tilesByLetter[t.letter].push(i);
+  }
+  var best = null;
+  for (var w = 0; w < WORD_LIST.length; w++) {
+    var word = WORD_LIST[w];
+    if (best && word.length <= best.word.length) continue;
+    var need = {};
+    var fits = true;
+    for (var k = 0; k < word.length; k++) {
+      var ch = word[k].toUpperCase();
+      need[ch] = (need[ch] || 0) + 1;
+      if (need[ch] > (counts[ch] || 0)) { fits = false; break; }
+    }
+    if (fits) best = { word: word, need: need };
+  }
+  if (!best) return null;
+  var tiles = [];
+  for (var m = 0; m < best.word.length; m++) {
+    tiles.push(tilesByLetter[best.word[m].toUpperCase()].shift());
+  }
+  return { word: best.word, tiles: tiles };
+}
+
+// Spend one hint. Returns the hint, or null when the game is over, the
+// hints have run out, or the board holds no word. Using a hint never moves
+// or removes any tile; it only points at the word.
+function useHint(state) {
+  if (state.over || state.hintsLeft <= 0) return null;
+  var hint = findHint(state);
+  if (!hint) return null;
+  state.hintsLeft--;
+  return hint;
+}
+
 function clearSelection(state) {
   state.selected = [];
 }
@@ -266,6 +318,7 @@ var WordropLogic = {
   MIN_WORD: MIN_WORD,
   MAX_SELECT: MAX_SELECT,
   GOLD_CHANCE: GOLD_CHANCE,
+  HINTS_PER_GAME: HINTS_PER_GAME,
   setWordList: setWordList,
   wordsLoaded: wordsLoaded,
   wordCount: wordCount,
@@ -285,6 +338,8 @@ var WordropLogic = {
   fallMsFor: fallMsFor,
   fallMs: fallMs,
   submitWord: submitWord,
+  findHint: findHint,
+  useHint: useHint,
   clearSelection: clearSelection,
   applyGravity: applyGravity,
   boardText: boardText,

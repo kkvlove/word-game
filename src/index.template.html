@@ -30,6 +30,7 @@
     A column that fills to the top ends the game.</p>
     <p>Gold tiles are worth double. Words in a row build a streak multiplier.<br>
     Every 5 words the rain falls faster.</p>
+    <p>Stuck? The Hint button lights up a word already on the board — 3 hints per game.</p>
     <button id="start-btn">Start playing</button>
   </div>
   <div class="overlay" id="over-overlay" style="display:none">
@@ -46,6 +47,7 @@
   <button id="submit-btn" disabled>Submit word (Enter)</button>
   <button id="clear-btn" class="secondary" disabled>Clear</button>
   <button id="pause-btn" class="secondary" disabled>Pause</button>
+  <button id="hint-btn" class="secondary" disabled>Hint (3)</button>
   <button id="restart-btn" class="secondary">Restart</button>
 </div>
 <div id="lastwords"></div>
@@ -57,6 +59,7 @@
     <li><b>Submit:</b> Enter, Space, or the Submit button. Words need at least 3 letters and must be in the built-in list of 1,769 common words.</li>
     <li><b>Score:</b> letter values like Scrabble, a bonus for longer words, a streak multiplier for word after word with no miss, and gold tiles worth double.</li>
     <li><b>Survive:</b> every 5 words the rain speeds up. A column filled to the top ends the game.</li>
+    <li><b>Hint:</b> stuck? The Hint button highlights a word already on the board. You get 3 hints per game.</li>
   </ul>
 </section>
 <footer>WORDROP — a small, complete word game. Runs entirely offline in this page; no setup, no account, no network.</footer>

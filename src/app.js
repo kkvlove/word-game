@@ -29,6 +29,7 @@
   var submitBtn = document.getElementById('submit-btn');
   var clearBtn = document.getElementById('clear-btn');
   var pauseBtn = document.getElementById('pause-btn');
+  var hintBtn = document.getElementById('hint-btn');
   var restartBtn = document.getElementById('restart-btn');
   var startBtn = document.getElementById('start-btn');
   var againBtn = document.getElementById('again-btn');
@@ -83,6 +84,8 @@
     clearBtn.disabled = !running || paused || state.selected.length === 0;
     pauseBtn.disabled = !running;
     pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    hintBtn.disabled = !running || paused || state.hintsLeft <= 0;
+    hintBtn.textContent = 'Hint (' + state.hintsLeft + ')';
     var recent = state.wordsFound.slice(-6).slice().reverse();
     lastwordsEl.textContent = recent.length ? 'Recent words: ' + recent.join('  ') : '';
   }
@@ -110,6 +113,37 @@
       beep(520, 40);
       render();
     }
+  }
+
+  var hintTimer = null;
+
+  // Hint: spend one of the game's hints to light up a word already on the
+  // board for a couple of seconds. The tiles stay where they are — the
+  // player still has to click them and submit the word.
+  function showHint() {
+    if (!running || paused || state.over) return;
+    var hint = L.useHint(state);
+    if (!hint) {
+      showFeedback(state.hintsLeft > 0
+        ? 'No word on the board right now — wait for more letters to fall.'
+        : 'Out of hints — the rest is on you!');
+      render();
+      return;
+    }
+    clearTimeout(hintTimer);
+    var cells = boardEl.children;
+    for (var i = 0; i < hint.tiles.length; i++) {
+      cells[hint.tiles[i]].classList.add('hinted');
+    }
+    showFeedback('Hint: ' + hint.word.toUpperCase() +
+      '  (' + state.hintsLeft + ' hint' + (state.hintsLeft === 1 ? '' : 's') + ' left)');
+    beep(740, 60);
+    hintTimer = setTimeout(function () {
+      for (var j = 0; j < hint.tiles.length; j++) {
+        cells[hint.tiles[j]].classList.remove('hinted');
+      }
+    }, 2500);
+    render();
   }
 
   function submit() {
@@ -185,6 +219,7 @@
     render();
   });
   pauseBtn.addEventListener('click', togglePause);
+  hintBtn.addEventListener('click', showHint);
   restartBtn.addEventListener('click', newGame);
   startBtn.addEventListener('click', newGame);
   againBtn.addEventListener('click', newGame);

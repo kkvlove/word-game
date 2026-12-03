@@ -91,6 +91,7 @@ const manifest = {
     'Select tiles in order, or type letters, to spell a word of 3 or more letters, then submit.',
     'A valid word clears its tiles and the tiles above drop down.',
     'A column filled to the top ends the game.',
+    'Stuck? The Hint button spots a word already on the board — 3 hints per game.',
   ],
   controls: {
     mouse: 'Click tiles to select them in order; click the last selected tile to unselect it.',

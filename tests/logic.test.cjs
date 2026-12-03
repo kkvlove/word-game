@@ -153,6 +153,39 @@ check('fall 900ms floor', L.fallMsFor(10) === 900 && L.fallMsFor(99) === 900);
   check('score is 5+6+6+7+7+8=39 with streak bonus', g.score === 39, 'score=' + g.score);
 }
 
+// 11. hints: find a word on the board, spend them, run out
+{
+  const g = L.createGame(mulberry32(9));
+  check('hint on empty board is null', L.findHint(g) === null);
+  check('useHint on empty board is null', L.useHint(g) === null);
+  check('3 hints per game at start', g.hintsLeft === 3);
+  L.placeTile(g, 0, 8, 'C');
+  L.placeTile(g, 1, 8, 'A');
+  L.placeTile(g, 2, 8, 'T');
+  const hint = L.findHint(g);
+  check('hint finds a 3-letter word on a CAT board', hint !== null && hint.word.length === 3, JSON.stringify(hint));
+  check('hint word is in the list', hint !== null && L.isWord(hint.word) === true);
+  check('hint tiles spell the hint word', hint !== null && hint.tiles.length === hint.word.length &&
+    hint.tiles.every((t) => g.grid[t] !== null) &&
+    hint.tiles.map((t) => g.grid[t].letter).join('').toLowerCase() === hint.word);
+  check('findHint does not spend a hint', g.hintsLeft === 3);
+  const used = L.useHint(g);
+  check('useHint spends one hint', used !== null && g.hintsLeft === 2);
+  L.useHint(g);
+  L.useHint(g);
+  check('hints run out after 3', g.hintsLeft === 0 && L.useHint(g) === null);
+}
+{
+  // PLANET tiles: the hint must prefer the 6-letter word over shorter ones.
+  const g = L.createGame(mulberry32(9));
+  const letters = ['P', 'L', 'A', 'N', 'E', 'T'];
+  for (let c = 0; c < letters.length; c++) L.placeTile(g, c, 8, letters[c]);
+  const hint = L.findHint(g);
+  check('hint prefers the longest word (planet)', hint !== null && hint.word === 'planet', JSON.stringify(hint));
+  check('planet hint tiles spell planet', hint !== null &&
+    hint.tiles.map((t) => g.grid[t].letter).join('').toLowerCase() === 'planet');
+}
+
 console.log('');
 console.log('FAILURES: ' + (failures === 0 ? 'none' : failures));
 process.exit(failures === 0 ? 0 : 1);
